@@ -370,6 +370,41 @@
   .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:11px;
     background:rgba(5,13,26,0.75);border:1px solid rgba(125,211,252,0.22);margin-bottom:7px;font-size:12px;font-weight:800}
 
+  
+  /* Christmas Snowflakes & Chest Styles */
+  .xmas-snow{
+    position:fixed;inset:0;pointer-events:none;z-index:11;overflow:hidden;
+  }
+  .xmas-flake{
+    position:absolute;top:-20px;color:#e0f2fe;font-size:14px;opacity:0.75;
+    animation:snowFall linear infinite;
+  }
+  @keyframes snowFall{
+    0%{transform:translateY(-20px) rotate(0deg)}
+    100%{transform:translateY(105vh) rotate(360deg)}
+  }
+  .bs-icon-btn.music-on{
+    background:linear-gradient(180deg,#16a34a 0%,#14532d 100%);
+    border-color:#4ade80;
+  }
+  .shop-tab-btn.tab-chests.active{
+    background:linear-gradient(180deg,#facc15 0%,#d97706 100%);color:#1f1400;
+  }
+  .bs-shop-card.rarity-chest{
+    grid-column:1 / -1;
+    background:linear-gradient(135deg,#991b1b 0%,#1e3a8a 50%,#14532d 100%);
+    border:3px solid #facc15;
+    padding:14px 12px;
+  }
+  .chest-shake{
+    animation:chestShake 0.45s ease-in-out infinite;
+  }
+  @keyframes chestShake{
+    0%,100%{transform:rotate(0deg) scale(1)}
+    25%{transform:rotate(-8deg) scale(1.07)}
+    75%{transform:rotate(8deg) scale(1.07)}
+  }
+
   #btnExitMatch{position:fixed;top:12px;right:12px;z-index:8;background:rgba(0,0,0,0.75);
     border:1.5px solid rgba(255,255,255,0.28);color:#fff;border-radius:10px;padding:7px 11px;font-size:11px;font-weight:900;cursor:pointer}
 </style>
@@ -379,6 +414,7 @@
 <canvas id="game"></canvas>
 <button id="btnExitMatch" class="hidden">ВЫЙТИ</button>
 
+<div id="xmasSnowContainer" class="xmas-snow"></div>
 <div id="lobbyScreen" class="bs-lobby">
   <div class="bs-top">
     <div class="bs-top-left">
@@ -399,6 +435,7 @@
     <div class="bs-top-right">
       <div id="pillTrophies" class="bs-pill bs-pill-trophies">🏆 0</div>
       <div id="pillCoins" class="bs-pill bs-pill-coins">🪙 200</div>
+      <div id="btnToggleXmasMusic" class="bs-icon-btn music-on" title="Новогодняя музыка">🎄</div>
       <div id="btnOpenSettings" class="bs-icon-btn" title="Настройки">⚙️</div>
       <div id="btnOpenPartyTop" class="bs-icon-btn" title="Лобби">👥</div>
     </div>
@@ -434,7 +471,7 @@
     <div class="bs-left-nav">
       <button id="btnOpenBrawlers" class="bs-nav-btn btn-brawlers">
         <span>❄️ БОЙЦЫ</span>
-        <span id="brawlersCountBadge" style="font-size:10px;opacity:0.95">1/6</span>
+        <span id="brawlersCountBadge" style="font-size:10px;opacity:0.95">1/7</span>
       </button>
       <button id="btnOpenShop" class="bs-nav-btn btn-shop">
         <span>🛒 МАГАЗИН</span>
@@ -539,7 +576,7 @@
 <!-- BRAWLERS MODAL -->
 <div id="brawlersModal" class="screen hidden">
   <div class="modal-box">
-    <div style="font-size:17px;font-weight:900;color:#67e8f9">❄️ БОЙЦЫ (6 ПЕРСОНАЖЕЙ)</div>
+    <div style="font-size:17px;font-weight:900;color:#67e8f9">❄️ БОЙЦЫ (7 ПЕРСОНАЖЕЙ)</div>
     <div id="brawlersGrid" class="brawlers-grid"></div>
     <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0">
       <div id="brawlerPreviewWrap"></div>
@@ -576,13 +613,14 @@
     <div class="bs-shop-banner">
       <div style="text-align:left">
         <div style="font-size:16px;font-weight:900;text-shadow:0 1.5px 0 #000">🛒 МАГАЗИН FIGHT FRIZ</div>
-        <div style="font-size:10px;opacity:0.95">Аниме-скины (12), зелья на 1 бой и бафы</div>
+        <div style="font-size:10px;opacity:0.95">Сундуки, аниме-скины (12), зелья и бафы</div>
       </div>
       <div class="bs-pill bs-pill-coins" style="font-size:13px">🪙 <span id="shopCoinsText">200</span></div>
     </div>
     <div class="shop-tabs">
-      <button id="tabShopSkins" class="shop-tab-btn tab-skins active">🌸 Скины (12)</button>
-      <button id="tabShopPotions" class="shop-tab-btn">🧪 Зелья (40)</button>
+      <button id="tabShopChests" class="shop-tab-btn tab-chests active">🎁 Сундуки</button>
+      <button id="tabShopSkins" class="shop-tab-btn tab-skins">🌸 Скины</button>
+      <button id="tabShopPotions" class="shop-tab-btn">🧪 Зелья</button>
       <button id="tabShopBuffs" class="shop-tab-btn">✨ Бафы</button>
       <button id="tabShopAll" class="shop-tab-btn">📦 Все</button>
     </div>
@@ -693,6 +731,17 @@
   </div>
 </div>
 
+<!-- CHEST OPEN REWARD MODAL -->
+<div id="chestRewardModal" class="screen hidden">
+  <div class="modal-box" style="border-color:#facc15;background:linear-gradient(180deg,#1e3a8a 0%,#0b172a 100%)">
+    <div id="chestModalHeader" style="font-size:18px;font-weight:900;color:#facc15">🎁 НОВОГОДНИЙ МЕГА-СУНДУК</div>
+    <div id="chestArtStage" style="margin:14px auto;display:flex;justify-content:center;align-items:center;min-height:110px"></div>
+    <div id="chestRewardTitle" style="font-size:18px;font-weight:900;color:#fff;margin-bottom:4px"></div>
+    <div id="chestRewardDesc" style="font-size:12px;color:#bae6fd;margin-bottom:10px;line-height:1.4"></div>
+    <button id="btnCloseChestReward" class="btn btn-play">ЗАБРАТЬ НАГРАДУ!</button>
+  </div>
+</div>
+
 <script>
 (() => {
 'use strict';
@@ -767,7 +816,111 @@ const sfx = {
   }
 };
 
-/* 6 DISTINCT BRAWLERS */
+
+/* CHRISTMAS MENU MUSIC ENGINE (Web Audio API Synthesizer) */
+const xmasMusic = {
+  enabled: true,
+  timer: null,
+  step: 0,
+  notes: [
+    [659.25, 1], [659.25, 1], [659.25, 2],
+    [659.25, 1], [659.25, 1], [659.25, 2],
+    [659.25, 1], [783.99, 1], [523.25, 1.5], [587.33, 0.5], [659.25, 4],
+    [698.46, 1], [698.46, 1], [698.46, 1.5], [698.46, 0.5],
+    [698.46, 1], [659.25, 1], [659.25, 1], [659.25, 0.5], [659.25, 0.5],
+    [659.25, 1], [587.33, 1], [587.33, 1], [659.25, 1], [587.33, 2], [783.99, 2],
+    [659.25, 1], [659.25, 1], [659.25, 2],
+    [659.25, 1], [659.25, 1], [659.25, 2],
+    [659.25, 1], [783.99, 1], [523.25, 1.5], [587.33, 0.5], [659.25, 4],
+    [698.46, 1], [698.46, 1], [698.46, 1.5], [698.46, 0.5],
+    [698.46, 1], [659.25, 1], [659.25, 1], [659.25, 0.5], [659.25, 0.5],
+    [783.99, 1], [783.99, 1], [698.46, 1], [587.33, 1], [523.25, 4]
+  ],
+  playNote(freq, durSec){
+    if (!this.enabled || !settings.sound) return;
+    if (typeof match !== 'undefined' && match.active) return;
+    try {
+      if (!sfx.ctx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        sfx.ctx = new AC();
+      }
+      if (sfx.ctx.state === 'suspended') return;
+      const now = sfx.ctx.currentTime;
+      const osc = sfx.ctx.createOscillator();
+      const bell = sfx.ctx.createOscillator();
+      const gain = sfx.ctx.createGain();
+      osc.type = 'sine';
+      bell.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      bell.frequency.setValueAtTime(freq * 2, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.055, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + durSec * 0.95);
+      osc.connect(gain);
+      bell.connect(gain);
+      gain.connect(sfx.ctx.destination);
+      osc.start(now);
+      bell.start(now);
+      osc.stop(now + durSec);
+      bell.stop(now + durSec);
+    } catch(_){}
+  },
+  scheduleNext(){
+    if (!this.enabled) return;
+    const [freq, beats] = this.notes[this.step % this.notes.length];
+    const beatMs = 270;
+    const durMs = beats * beatMs;
+    this.playNote(freq, durMs / 1000);
+    this.step++;
+    this.timer = setTimeout(() => this.scheduleNext(), durMs);
+  },
+  start(){
+    if (this.timer) return;
+    this.scheduleNext();
+  },
+  stop(){
+    if (this.timer){
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+  },
+  toggle(){
+    this.enabled = !this.enabled;
+    const btn = document.getElementById('btnToggleXmasMusic');
+    if (btn){
+      btn.classList.toggle('music-on', this.enabled);
+      btn.textContent = this.enabled ? '🎄' : '🔇';
+    }
+    if (this.enabled){
+      if (!sfx.ctx){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) sfx.ctx = new AC();
+      }
+      if (sfx.ctx && sfx.ctx.state === 'suspended') sfx.ctx.resume().catch(()=>{});
+      this.start();
+    } else {
+      this.stop();
+    }
+  }
+};
+
+function initXmasSnow(){
+  const box = document.getElementById('xmasSnowContainer');
+  if (!box) return;
+  const flakes = ['❄️', '❅', '❆', '✨'];
+  let html = '';
+  for (let i = 0; i < 22; i++){
+    const left = Math.round((i / 22) * 100 + (i % 3));
+    const dur = (5 + (i % 6) * 1.3).toFixed(1);
+    const delay = (-(i * 0.7)).toFixed(1);
+    const size = 10 + (i % 4) * 4;
+    html += `<div class="xmas-flake" style="left:${left}%;animation-duration:${dur}s;animation-delay:${delay}s;font-size:${size}px">${flakes[i % flakes.length]}</div>`;
+  }
+  box.innerHTML = html;
+}
+
+/* 7 DISTINCT BRAWLERS */
 const BRAWLERS = {
   friz: {
     id: 'friz',
@@ -871,9 +1024,27 @@ const BRAWLERS = {
     bulletSpeed: 860,
     freezeSec: 2.1,
     superDesc: 'Абсолютный ноль: гигантский ледяной шквал на 14 снарядов!'
+  },
+  santa_cryo: {
+    id: 'santa_cryo',
+    name: 'Император Мороз',
+    role: '🎁 ЭКСКЛЮЗИВ СУНДУКА • Босс',
+    color: '#facc15',
+    chestOnly: true,
+    unlockCost: 0,
+    baseHp: 6400,
+    baseDmg: 560,
+    speed: 292,
+    reloadTime: 0.85,
+    pellets: 7,
+    spread: 0.42,
+    range: 495,
+    bulletSpeed: 960,
+    freezeSec: 2.5,
+    superDesc: 'Новогодний Апокалипсис: 18 золотых ледяных комет во все стороны + рывок!'
   }
 };
-const BRAWLER_ORDER = ['friz', 'volt', 'titan', 'glacier', 'spark', 'boreas'];
+const BRAWLER_ORDER = ['friz', 'volt', 'titan', 'glacier', 'spark', 'boreas', 'santa_cryo'];
 
 /* 12 ANIME SKINS (2 PER BRAWLER) */
 const SKINS = {
@@ -1210,7 +1381,7 @@ for (let i = 0; i < POTION_DEFS.length; i++){
 }
 
 const SHOP_ORDER = [...POTION_IDS, ...BUFF_IDS];
-let currentShopTab = 'skins';
+let currentShopTab = 'chests';
 
 function getBuffArtSVG(id){
   const b = BUFFS[id];
@@ -1400,6 +1571,29 @@ function getCharacterSVG(id, size = 132, skinIdOverride = null){
       <path d="M52 41 Q60 46 68 41" stroke="#040912" stroke-width="3" fill="none" stroke-linecap="round"/>
     </svg>`;
   }
+  if (id === 'santa_cryo'){
+    return `<svg width="${size}" height="${size}" viewBox="0 0 120 120">
+      <ellipse cx="60" cy="112" rx="35" ry="7" fill="rgba(250,204,21,0.35)"/>
+      <circle cx="60" cy="56" r="46" fill="#facc15" opacity="0.18"/>
+      <rect x="38" y="84" width="15" height="23" rx="6" fill="#7f1d1d" stroke="#040912" stroke-width="3.5"/>
+      <rect x="67" y="84" width="15" height="23" rx="6" fill="#7f1d1d" stroke="#040912" stroke-width="3.5"/>
+      <rect x="28" y="44" width="64" height="44" rx="18" fill="#dc2626" stroke="#040912" stroke-width="3.5"/>
+      <rect x="55" y="45" width="10" height="42" fill="#f8fafc"/>
+      <rect x="29" y="64" width="62" height="9" fill="#040912"/>
+      <rect x="53" y="62" width="14" height="13" rx="3" fill="#facc15" stroke="#040912" stroke-width="2.5"/>
+      <circle cx="19" cy="63" r="11" fill="#f8fafc" stroke="#040912" stroke-width="3"/>
+      <rect x="88" y="50" width="26" height="14" rx="6" fill="#facc15" stroke="#040912" stroke-width="3"/>
+      <circle cx="112" cy="57" r="5" fill="#38bdf8"/>
+      <circle cx="60" cy="31" r="22" fill="#fef2f2" stroke="#040912" stroke-width="3.5"/>
+      <path d="M36 24 C40 6, 80 6, 84 24 Z" fill="#dc2626" stroke="#040912" stroke-width="3"/>
+      <rect x="35" y="21" width="50" height="8" rx="4" fill="#f8fafc" stroke="#040912" stroke-width="2.5"/>
+      <circle cx="84" cy="14" r="6" fill="#f8fafc" stroke="#040912" stroke-width="2.5"/>
+      <polygon points="48,14 54,4 60,12 66,4 72,14" fill="#facc15" stroke="#040912" stroke-width="2"/>
+      <circle cx="52" cy="32" r="3.6" fill="#0284c7"/>
+      <circle cx="68" cy="32" r="3.6" fill="#0284c7"/>
+      <path d="M44 38 Q60 54 76 38 Q68 46 60 44 Q52 46 44 38 Z" fill="#f8fafc" stroke="#040912" stroke-width="2"/>
+    </svg>`;
+  }
   return `<svg width="${size}" height="${size}" viewBox="0 0 120 120">
     <ellipse cx="60" cy="110" rx="28" ry="6" fill="rgba(0,0,0,0.45)"/>
     <rect x="42" y="84" width="13" height="22" rx="5" fill="#0f172a" stroke="#040912" stroke-width="3"/>
@@ -1528,13 +1722,13 @@ function createDefaultAccount(){
     coins: 200,
     xp: 0,
     selected: 'friz',
-    unlocked: { friz: true, volt: false, titan: false, glacier: false, spark: false, boreas: false },
-    levels:   { friz: 1, volt: 1, titan: 1, glacier: 1, spark: 1, boreas: 1 },
+    unlocked: { friz: true, volt: false, titan: false, glacier: false, spark: false, boreas: false, santa_cryo: false },
+    levels:   { friz: 1, volt: 1, titan: 1, glacier: 1, spark: 1, boreas: 1, santa_cryo: 1 },
     unlockedSkins: {},
-    equippedSkin: { friz: '', volt: '', titan: '', glacier: '', spark: '', boreas: '' },
+    equippedSkin: { friz: '', volt: '', titan: '', glacier: '', spark: '', boreas: '', santa_cryo: '' },
     inventory: createEmptyInventory(),
     equipped: {
-      friz: [], volt: [], titan: [], glacier: [], spark: [], boreas: []
+      friz: [], volt: [], titan: [], glacier: [], spark: [], boreas: [], santa_cryo: []
     },
     potionsApplied
   };
@@ -2087,7 +2281,7 @@ function renderLobby(){
     card.innerHTML = `
       ${getCharacterSVG(id, 48, skId)}
       <div class="b-name">${b.name}</div>
-      <div class="b-lvl">${isUnlocked ? `Ур. ${lvl}` : `🔒 ${b.unlockCost} 🪙`}</div>
+      <div class="b-lvl">${isUnlocked ? `Ур. ${lvl}` : (b.chestOnly ? '🎁 В СУНДУКЕ' : `🔒 ${b.unlockCost} 🪙`)}</div>
     `;
     card.onclick = () => {
       if (isUnlocked){
@@ -2155,8 +2349,13 @@ function renderBrawlerPreviewOnly(targetId){
   }
 
   if (!unlocked){
-    btnActionBrawler.className = 'btn btn-unlock';
-    btnActionBrawler.textContent = `ОТКРЫТЬ ${st.name.toUpperCase()} ЗА ${st.unlockCost} 🪙`;
+    if (st.chestOnly){
+      btnActionBrawler.className = 'btn btn-unlock';
+      btnActionBrawler.textContent = '🎁 ПОЛУЧИТЬ В МАГАЗИНЕ (СУНДУКИ)';
+    } else {
+      btnActionBrawler.className = 'btn btn-unlock';
+      btnActionBrawler.textContent = `ОТКРЫТЬ ${st.name.toUpperCase()} ЗА ${st.unlockCost} 🪙`;
+    }
   } else {
     btnActionBrawler.className = 'btn btn-upg';
     btnActionBrawler.textContent = st.level >= 9 ? 'МАКСИМАЛЬНЫЙ УРОВЕНЬ (9)' : `УЛУЧШИТЬ ДО УР.${st.level + 1} (${upgCost} 🪙)`;
@@ -2168,9 +2367,89 @@ function renderBrawlerPreviewOnly(targetId){
   document.getElementById('btnPlayBots').style.opacity = '1';
 }
 
-/* BRAWL STARS STYLE SHOP (SKINS + 40 POTIONS + BUFFS) */
+
+const XMAS_CHEST = {
+  id: 'xmas_mega_chest',
+  name: 'Новогодний Мега-Сундук',
+  cost: 350,
+  brawlerChance: 0.12 // 12% шанс выбить Императора Мороза
+};
+
+function getXmasChestSVG(size = 84){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 120 120">
+    <ellipse cx="60" cy="106" rx="38" ry="8" fill="rgba(0,0,0,0.45)"/>
+    <rect x="22" y="48" width="76" height="50" rx="10" fill="#b91c1c" stroke="#040912" stroke-width="4"/>
+    <path d="M20 50 Q60 22 100 50 Z" fill="#dc2626" stroke="#040912" stroke-width="4"/>
+    <rect x="53" y="34" width="14" height="64" fill="#facc15" stroke="#040912" stroke-width="3"/>
+    <rect x="22" y="64" width="76" height="12" fill="#15803d" stroke="#040912" stroke-width="3"/>
+    <rect x="49" y="58" width="22" height="22" rx="5" fill="#fde047" stroke="#040912" stroke-width="3"/>
+    <circle cx="60" cy="69" r="3.5" fill="#040912"/>
+    <polygon points="34,26 37,33 44,33 38,37 40,44 34,40 28,44 30,37 24,33 31,33" fill="#fde047"/>
+    <polygon points="86,24 88,29 94,29 89,33 91,38 86,35 81,38 83,33 78,29 84,29" fill="#7dd3fc"/>
+  </svg>`;
+}
+
+function openXmasChest(){
+  if (account.coins < XMAS_CHEST.cost){
+    sfx.play(220, 140, 0.15);
+    return;
+  }
+  account.coins -= XMAS_CHEST.cost;
+  sfx.play(440, 880, 0.22);
+
+  const modal = document.getElementById('chestRewardModal');
+  const stage = document.getElementById('chestArtStage');
+  const titleEl = document.getElementById('chestRewardTitle');
+  const descEl = document.getElementById('chestRewardDesc');
+  const closeBtn = document.getElementById('btnCloseChestReward');
+
+  stage.innerHTML = `<div class="chest-shake">${getXmasChestSVG(100)}</div>`;
+  titleEl.textContent = 'ОТКРЫВАЕМ СУНДУК...';
+  descEl.textContent = 'Новогодняя магия выбирает награду!';
+  closeBtn.style.visibility = 'hidden';
+  modal.classList.remove('hidden');
+
+  setTimeout(() => {
+    const canDropSanta = !account.unlocked.santa_cryo;
+    const rolledBrawler = canDropSanta && (Math.random() < XMAS_CHEST.brawlerChance);
+
+    if (rolledBrawler){
+      account.unlocked.santa_cryo = true;
+      account.selected = 'santa_cryo';
+      sfx.play(523.25, 1046.5, 0.35, 'triangle', 0.2);
+      stage.innerHTML = getCharacterSVG('santa_cryo', 112);
+      titleEl.innerHTML = '<span style="color:#facc15">👑 ИМПЕРАТОР МОРОЗ!</span>';
+      descEl.textContent = 'НЕВЕРОЯТНАЯ УДАЧА! Выпал эксклюзивный сильнейший боец из новогоднего сундука!';
+    } else {
+      const b1 = BUFF_IDS[randInt(0, BUFF_IDS.length - 1)];
+      const b2 = BUFF_IDS[randInt(0, BUFF_IDS.length - 1)];
+      account.inventory[b1] = (account.inventory[b1] || 0) + 1;
+      account.inventory[b2] = (account.inventory[b2] || 0) + 1;
+      const it1 = BUFFS[b1];
+      const it2 = BUFFS[b2];
+      sfx.play(580, 960, 0.22);
+      stage.innerHTML = `
+        <div style="display:flex;gap:14px;align-items:center">
+          <div style="text-align:center">${getBuffArtSVG(b1)}<div style="font-size:10px;font-weight:900;color:#4ade80">+1</div></div>
+          <div style="text-align:center">${getBuffArtSVG(b2)}<div style="font-size:10px;font-weight:900;color:#4ade80">+1</div></div>
+        </div>
+      `;
+      titleEl.innerHTML = '<span style="color:#4ade80">✨ НАБОР БАФОВ ВЫПАЛ!</span>';
+      descEl.innerHTML = `Получено: <b>${it1.name}</b> и <b>${it2.name}</b>!<br>` +
+        (canDropSanta ? '<span style="color:#fde047;font-size:11px">Шанс на Императора Мороза: 12%</span>' : '<span style="color:#86efac;font-size:11px">Император Мороз уже в твоей коллекции!</span>');
+    }
+
+    closeBtn.style.visibility = 'visible';
+    saveAccount();
+    openShopModal();
+    renderLobby();
+  }, 650);
+}
+
+/* BRAWL STARS STYLE SHOP (CHESTS + SKINS + 40 POTIONS + BUFFS) */
 function openShopModal(){
   document.getElementById('shopCoinsText').textContent = String(account.coins);
+  document.getElementById('tabShopChests').classList.toggle('active', currentShopTab === 'chests');
   document.getElementById('tabShopSkins').classList.toggle('active', currentShopTab === 'skins');
   document.getElementById('tabShopPotions').classList.toggle('active', currentShopTab === 'potions');
   document.getElementById('tabShopBuffs').classList.toggle('active', currentShopTab === 'buffs');
@@ -2178,6 +2457,23 @@ function openShopModal(){
 
   const grid = document.getElementById('shopGrid');
   grid.innerHTML = '';
+
+  if (currentShopTab === 'chests' || currentShopTab === 'all'){
+    const chestCard = document.createElement('div');
+    chestCard.className = 'bs-shop-card rarity-chest';
+    const hasSanta = !!account.unlocked.santa_cryo;
+    chestCard.innerHTML = `
+      <div class="bs-rarity-tag" style="color:#facc15;font-size:9px">🎄 НОВОГОДНИЙ ЭКСКЛЮЗИВ</div>
+      <div style="margin:4px 0">${getXmasChestSVG(78)}</div>
+      <div class="bs-shop-title" style="font-size:14px;color:#fde047">${XMAS_CHEST.name}</div>
+      <div class="bs-shop-stat" style="color:#fff;min-height:auto;margin:6px 0 10px">
+        Внутри: <b>2 случайных бафа</b> (88%) или эксклюзивный сильнейший боец <b>👑 Император Мороз</b> (12%)${hasSanta ? ' <span style="color:#4ade80">[УЖЕ ОТКРЫТ ✅]</span>' : ''}
+      </div>
+      <button class="bs-shop-price-btn" style="max-width:220px;font-size:12px">🎁 ОТКРЫТЬ ЗА 🪙 ${XMAS_CHEST.cost}</button>
+    `;
+    chestCard.querySelector('button').onclick = openXmasChest;
+    grid.appendChild(chestCard);
+  }
 
   if (currentShopTab === 'skins' || currentShopTab === 'all'){
     for (const sId of SKIN_ORDER){
@@ -2229,7 +2525,7 @@ function openShopModal(){
     }
   }
 
-  if (currentShopTab !== 'skins'){
+  if (currentShopTab !== 'skins' && currentShopTab !== 'chests'){
     const itemsToRender = currentShopTab === 'potions' ? POTION_IDS
                         : currentShopTab === 'buffs' ? BUFF_IDS
                         : SHOP_ORDER;
@@ -2265,6 +2561,9 @@ function openShopModal(){
   shopModal.classList.remove('hidden');
 }
 
+document.getElementById('tabShopChests').onclick = () => { currentShopTab = 'chests'; openShopModal(); };
+document.getElementById('btnCloseChestReward').onclick = () => document.getElementById('chestRewardModal').classList.add('hidden');
+document.getElementById('btnToggleXmasMusic').onclick = () => xmasMusic.toggle();
 document.getElementById('tabShopSkins').onclick = () => { currentShopTab = 'skins'; openShopModal(); };
 document.getElementById('tabShopPotions').onclick = () => { currentShopTab = 'potions'; openShopModal(); };
 document.getElementById('tabShopBuffs').onclick = () => { currentShopTab = 'buffs'; openShopModal(); };
@@ -2473,7 +2772,7 @@ document.getElementById('btnAdmTrophies').onclick = () => {
 };
 document.getElementById('btnAdmUnlockAll').onclick = () => {
   for (const id of BRAWLER_ORDER){
-    account.unlocked[id] = true;
+    if (!BRAWLERS[id].chestOnly) account.unlocked[id] = true;
     account.levels[id] = 9;
   }
   for (const sId of SKIN_ORDER){
@@ -2502,6 +2801,12 @@ btnActionBrawler.onclick = () => {
   const id = previewBrawlerId || account.selected;
   const b = BRAWLERS[id];
   if (!account.unlocked[id]){
+    if (b.chestOnly){
+      brawlersModal.classList.add('hidden');
+      currentShopTab = 'chests';
+      openShopModal();
+      return;
+    }
     if (account.coins >= b.unlockCost){
       account.coins -= b.unlockCost;
       account.unlocked[id] = true;
@@ -3331,6 +3636,13 @@ function fireFighter(f, isSuper, overrideAngle = null){
       spawnVolley(f, ang, true, 12, Math.PI * 1.85);
       return;
     }
+    if (b.id === 'santa_cryo'){
+      f.dashTimer = 0.25;
+      f.dashVx = Math.cos(ang) * 820;
+      f.dashVy = Math.sin(ang) * 820;
+      spawnVolley(f, ang, true, 18, Math.PI * 1.92);
+      return;
+    }
     if (b.id === 'volt'){
       for (let i=0; i<8; i++) f.burstQueue.push({ delay: i * 0.055, isSuper: true });
       return;
@@ -3909,10 +4221,21 @@ document.addEventListener('visibilitychange', () => {
 
 loadAccountLocal();
 saveAccountLocal();
+initXmasSnow();
 resizeCanvas();
 renderLobby();
 syncAccountWithCloud();
 initGlobalOnlineCounter();
+xmasMusic.start();
+window.addEventListener('pointerdown', () => {
+  if (!sfx.ctx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) sfx.ctx = new AC();
+  }
+  if (xmasMusic.enabled && sfx.ctx && sfx.ctx.state === 'suspended'){
+    sfx.ctx.resume().catch(()=>{});
+  }
+}, { passive: true });
 requestAnimationFrame(loop);
 })();
 </script>
