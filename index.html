@@ -405,25 +405,6 @@
     75%{transform:rotate(8deg) scale(1.07)}
   }
 
-  
-  /* FAC (Frizen Anti-Cheat) Styles */
-  .bs-fac-badge{
-    display:inline-flex;align-items:center;gap:4px;
-    background:rgba(16,185,129,0.16);border:1.5px solid #34d399;
-    color:#a7f3d0;border-radius:99px;padding:2px 8px;font-size:9.5px;font-weight:900;
-    letter-spacing:0.4px;cursor:pointer;
-  }
-  .fac-ban-overlay{
-    position:fixed;inset:0;z-index:999;
-    background:radial-gradient(circle at 50% 35%, #450a0a 0%, #090509 75%);
-    display:flex;align-items:center;justify-content:center;padding:16px;
-  }
-  .fac-ban-card{
-    width:min(440px,95vw);background:#12070b;border:3px solid #f43f5e;
-    border-radius:20px;padding:18px;text-align:center;
-    box-shadow:0 0 50px rgba(244,63,94,0.45);
-  }
-
   #btnExitMatch{position:fixed;top:12px;right:12px;z-index:8;background:rgba(0,0,0,0.75);
     border:1.5px solid rgba(255,255,255,0.28);color:#fff;border-radius:10px;padding:7px 11px;font-size:11px;font-weight:900;cursor:pointer}
 </style>
@@ -503,12 +484,9 @@
     </div>
 
     <div class="bs-right-play">
-      <div style="display:flex;align-items:center;gap:5px">
-        <div id="btnFacStatus" class="bs-fac-badge" title="Frizen Anti-Cheat активен">🛡️ FAC v1.0</div>
-        <div class="bs-online-pill">
-          <span class="online-dot"></span>
-          <span>В сети: <b id="onlineCountText">1</b> игрок</span>
-        </div>
+      <div class="bs-online-pill">
+        <span class="online-dot"></span>
+        <span>В сети: <b id="onlineCountText">1</b> игрок</span>
       </div>
       <div class="bs-play-row">
         <button id="btnPlayBots" class="bs-btn-bots">🤖 ИГРАТЬ<br>С БОТАМИ</button>
@@ -764,19 +742,6 @@
   </div>
 </div>
 
-<!-- FAC BAN SCREEN -->
-<div id="facBanScreen" class="fac-ban-overlay hidden">
-  <div class="fac-ban-card">
-    <div style="font-size:42px">🛡️🚫</div>
-    <div style="font-size:20px;font-weight:900;color:#fb7185;margin-top:6px">FRIZEN ANTI-CHEAT (FAC)</div>
-    <div style="font-size:13px;font-weight:800;color:#fecdd3;margin-top:4px">Аккаунт заблокирован за вмешательство в игру</div>
-    <div id="facBanDetails" class="info-panel" style="margin-top:12px;border-color:rgba(244,63,94,0.45);color:#fda4af"></div>
-    <div style="font-size:11px;color:#94a3b8;line-height:1.4;margin-top:6px">
-      Если это произошло по ошибке из-за лагов сети или VPN, проверьте стабильность соединения. Награды за текущий матч аннулированы.
-    </div>
-  </div>
-</div>
-
 <script>
 (() => {
 'use strict';
@@ -851,177 +816,6 @@ const sfx = {
   }
 };
 
-
-
-/* ============================================================================
-   FAC — FRIZEN ANTI-CHEAT ENGINE (Client Guard + Speed/Ammo/Damage Heuristics + Cloud Ban Log)
-   ============================================================================ */
-const FAC = {
-  version: '1.0.0',
-  strikes: 0,
-  maxStrikes: 3,
-  banned: false,
-  banReason: '',
-  lastMatchFinishTs: 0,
-  sessionToken: '',
-  _sig: '',
-
-  computeChecksum(acc){
-    const core = [
-      acc.id,
-      acc.nick,
-      Number(acc.trophies || 0),
-      Number(acc.coins || 0),
-      Number(acc.xp || 0),
-      acc.selected
-    ].join('|');
-    let h = 2166136261;
-    for (let i = 0; i < core.length; i++){
-      h ^= core.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return (h >>> 0).toString(16);
-  },
-
-  sealAccount(){
-    if (!account) return;
-    this._sig = this.computeChecksum(account);
-  },
-
-  verifyAccountIntegrity(){
-    if (!account || this.banned) return true;
-    if (!this._sig){
-      this.sealAccount();
-      return true;
-    }
-    const currentSig = this.computeChecksum(account);
-    if (currentSig !== this._sig){
-      // Potential memory/console tampering detected
-      this.triggerStrike('MEMORY_TAMPER', 'Обнаружено несанкционированное изменение баланса/прогресса');
-      return false;
-    }
-    return true;
-  },
-
-  async logBanToSupabase(reason, detail){
-    if (!sb || !account) return;
-    try {
-      await sb.from('fac_bans').upsert({
-        player_id: String(account.id),
-        nick: String(account.nick || 'FRIZEN'),
-        reason: String(reason),
-        detail: String(detail),
-        strikes: Number(this.strikes),
-        banned_at: new Date().toISOString()
-      }, { onConflict: 'player_id' });
-    } catch(_){}
-  },
-
-  showBanScreen(reason, detail){
-    this.banned = true;
-    this.banReason = reason;
-    if (typeof match !== 'undefined'){
-      match.active = false;
-      if (typeof cleanupChannel === 'function') cleanupChannel();
-      if (typeof cancelMatchmaking === 'function') cancelMatchmaking();
-    }
-    document.querySelectorAll('.screen, .mm-screen, .bs-lobby').forEach(el => el.classList.add('hidden'));
-    const banEl = document.getElementById('facBanScreen');
-    const detEl = document.getElementById('facBanDetails');
-    if (detEl){
-      detEl.innerHTML = `
-        <div class="info-row"><span>Игрок:</span><b>${escapeHtml(account?.nick || 'FRIZEN')}</b></div>
-        <div class="info-row"><span>ID:</span><b>${escapeHtml(account?.id || '—')}</b></div>
-        <div class="info-row"><span>Код нарушения:</span><b>${escapeHtml(reason)}</b></div>
-        <div style="margin-top:4px;color:#fecdd3">${escapeHtml(detail)}</div>
-      `;
-    }
-    if (banEl) banEl.classList.remove('hidden');
-  },
-
-  triggerStrike(reason, detail){
-    if (this.banned) return;
-    this.strikes += 1;
-    // Clamp abnormal values safely if account was tampered
-    if (account){
-      account.coins = Math.max(0, Math.min(Number(account.coins || 0), 500000));
-      account.trophies = Math.max(0, Math.min(Number(account.trophies || 0), 100000));
-      this.sealAccount();
-    }
-    if (this.strikes >= this.maxStrikes){
-      this.logBanToSupabase(reason, detail).catch(()=>{});
-      this.showBanScreen(reason, `${detail} (Страйков: ${this.strikes}/${this.maxStrikes})`);
-    } else if (typeof match !== 'undefined' && match.active && match.player){
-      addPopup(match.player.x, match.player.y - 34, `🛡️ FAC: ${this.strikes}/${this.maxStrikes}`, '#fb7185');
-    }
-  },
-
-  checkMovement(f, prevX, prevY, dt){
-    if (!f || !f.isPlayer || f.dead || dt <= 0 || this.banned) return;
-    if (f.dashTimer > 0) return; // Dash ability allows burst movement
-    const moved = dist(prevX, prevY, f.x, f.y);
-    const maxAllowedPerFrame = (f.brawler.speed * 1.42 + 45) * dt;
-    if (moved > maxAllowedPerFrame){
-      // Snap back suspicious teleport/speedhack displacement
-      f.x = prevX;
-      f.y = prevY;
-      this.triggerStrike('SPEEDHACK', `Аномальное перемещение (${Math.round(moved)}px за кадр)`);
-    }
-  },
-
-  checkShot(f, isSuper){
-    if (!f || !f.isPlayer || f.dead || this.banned) return true;
-    if (!isSuper && f.ammo < 1){
-      this.triggerStrike('NO_AMMO_FIRE', 'Попытка выстрела при 0 патронов');
-      return false;
-    }
-    if (isSuper && f.superCharge < 100){
-      this.triggerStrike('SUPER_EXPLOIT', 'Попытка активировать ульту без 100% заряда');
-      return false;
-    }
-    return true;
-  },
-
-  validateRewards(rank, trophyDelta, coinReward, xpReward){
-    const now = Date.now();
-    const minIntervalMs = 12000;
-    const tooFast = this.lastMatchFinishTs > 0 && (now - this.lastMatchFinishTs) < minIntervalMs;
-    this.lastMatchFinishTs = now;
-
-    const safeTrophy = tooFast ? 0 : clamp(Number(trophyDelta || 0), -15, 25);
-    const safeCoins  = tooFast ? 0 : clamp(Number(coinReward || 0), 0, 150);
-    const safeXp     = tooFast ? 0 : clamp(Number(xpReward || 0), 0, 120);
-
-    if (tooFast){
-      this.triggerStrike('MATCH_FARM_SPAM', 'Слишком быстрое завершение матча подряд');
-    }
-    return { trophyDelta: safeTrophy, coinReward: safeCoins, xpReward: safeXp, throttled: tooFast };
-  },
-
-  async checkExistingBan(){
-    if (!sb || !account || !account.id) return;
-    try {
-      const { data } = await sb.from('fac_bans').select('reason, detail').eq('player_id', account.id).maybeSingle();
-      if (data && data.reason){
-        this.showBanScreen(data.reason, data.detail || 'Блокировка подтверждена сервером FAC');
-      }
-    } catch(_){}
-  },
-
-  init(){
-    this.sealAccount();
-    this.checkExistingBan();
-    const statusBtn = document.getElementById('btnFacStatus');
-    if (statusBtn){
-      statusBtn.onclick = () => {
-        sfx.play(660, 880, 0.08);
-        addPopup && typeof match !== 'undefined' && match.active && match.player
-          ? addPopup(match.player.x, match.player.y - 24, '🛡️ FAC ACTIVE', '#34d399')
-          : null;
-      };
-    }
-  }
-};
 
 /* CHRISTMAS MENU MUSIC ENGINE (Web Audio API Synthesizer) */
 const xmasMusic = {
@@ -2039,7 +1833,6 @@ function applyParsedSaveToAccount(parsed){
 }
 
 function saveAccountLocal(){
-  if (typeof FAC !== 'undefined') FAC.sealAccount();
   const payloadStr = JSON.stringify({ account, settings, savedAt: Date.now() });
   for (const k of BACKUP_KEYS){
     try { localStorage.setItem(k, payloadStr); } catch(_){}
@@ -3815,7 +3608,6 @@ function spawnVolley(f, ang, isSuper, overridePellets = null, overrideSpread = n
 
 function fireFighter(f, isSuper, overrideAngle = null){
   if (!f || f.dead) return;
-  if (!FAC.checkShot(f, isSuper)) return;
   const b = f.brawler;
   const ang = typeof overrideAngle === 'number' ? overrideAngle : findAutoAimAngle(f);
 
@@ -3947,13 +3739,9 @@ function finishMatch(rank){
 
   const rewardMult = finishedMode === 'storm' ? 1.5 : 1.0;
   const baseTrophy = [10, 7, 4, 1, -2, -4][rank - 1] || 0;
-  const rawTrophyDelta = baseTrophy > 0 ? Math.round(baseTrophy * rewardMult) : baseTrophy;
-  const rawCoinReward  = Math.round(([45, 30, 20, 12, 8, 5][rank - 1] || 5) * rewardMult);
-  const rawXpReward    = [50, 35, 25, 15, 10, 10][rank - 1] || 10;
-  const checkedRew = FAC.validateRewards(rank, rawTrophyDelta, rawCoinReward, rawXpReward);
-  const trophyDelta = checkedRew.trophyDelta;
-  const coinReward  = checkedRew.coinReward;
-  const xpReward    = checkedRew.xpReward;
+  const trophyDelta = baseTrophy > 0 ? Math.round(baseTrophy * rewardMult) : baseTrophy;
+  const coinReward  = Math.round(([45, 30, 20, 12, 8, 5][rank - 1] || 5) * rewardMult);
+  const xpReward    = [50, 35, 25, 15, 10, 10][rank - 1] || 10;
 
   account.trophies = Math.max(0, account.trophies + trophyDelta);
   account.coins += coinReward;
@@ -4040,7 +3828,6 @@ function updateMatch(dt){
           }
         }
       } else if (f.isPlayer){
-        const prevX = f.x, prevY = f.y;
         const mag = Math.hypot(ctrl.ax, ctrl.ay);
         if (mag > 0.05){
           f.x += ctrl.ax * f.brawler.speed * speedFactor * dt;
@@ -4050,7 +3837,6 @@ function updateMatch(dt){
           }
         }
         resolveArenaWalls(f, f.radius);
-        FAC.checkMovement(f, prevX, prevY, dt);
       } else if (f.isBot && match.isHost){
         updateBotAI(f, dt, speedFactor);
       }
@@ -4440,7 +4226,6 @@ resizeCanvas();
 renderLobby();
 syncAccountWithCloud();
 initGlobalOnlineCounter();
-FAC.init();
 xmasMusic.start();
 window.addEventListener('pointerdown', () => {
   if (!sfx.ctx){
